@@ -12,7 +12,7 @@ end
 
 -- ===== ตั้งค่า: ใส่ชื่อ style ที่ต้องการ (พิมพ์เล็ก/ใหญ่ได้) =====
 local TARGET_STYLES = {
-	"Ikasama", "Ronin", "Kisuki", "Sanju", "Akuto", "Oyatsu",
+	"Ikasama", "Ronin", "Kisuki", "Sanju", "Akuto", "Okuro",
 }
 
 -- ===== ฟังก์ชันร่วม =====
