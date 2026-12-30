@@ -10,6 +10,11 @@ while not player do
 	player = Players.LocalPlayer
 end
 
+-- ===== ตั้งค่า: ใส่ชื่อ style ที่ต้องการ (พิมพ์เล็ก/ใหญ่ได้) =====
+local TARGET_STYLES = {
+	"Ikasama", "Ronin", "Kisuki", "Sanju", "The Twins",
+}
+
 -- ===== ฟังก์ชันร่วม =====
 local function clean(text)
 	text = tostring(text):gsub("<[^>]+>", ""):gsub("[|;]", "")
@@ -190,6 +195,74 @@ local function sendLog()
 	else
 		warn("[Log] ส่ง log ไม่สำเร็จ:", ok and reason or sent)
 	end
+	return ok and sent == true
+end
+
+-- ==================== เช็ก style และส่ง DONE ====================
+local doneSent = false
+local lastDoneTry = -math.huge
+
+local function isTarget(style)
+	for _, name in ipairs(TARGET_STYLES) do
+		if clean(name):lower() == style:lower() then
+			return true
+		end
+	end
+	return false
+end
+
+local function hasBothTargets()
+	return isTarget(slots[1]) and isTarget(slots[2])
+end
+
+local function tryDone()
+	if doneSent or not hasBothTargets() or os.clock() - lastDoneTry < 10 then
+		return
+	end
+	lastDoneTry = os.clock()
+
+	_G.StyleDone = true -- บอกสคริปต์สุ่มให้หยุด
+	_G.SlotScanDone = false
+
+	-- 1) สลับไปอ่าน style จริงใหม่ทั้งสองช่อง (ต้องอ่านได้ครบ)
+	local verified = true
+	for slot = 1, 2 do
+		local style = selectAndRead(slot)
+		if style ~= "" then
+			slots[slot] = style
+		else
+			verified = false
+		end
+	end
+	_G.SlotScanDone = true
+
+	-- 2) ส่ง log ก่อนทุกครั้ง
+	lastLevel = getLevel() > 0 and getLevel() or lastLevel
+	local logged = sendLog()
+
+	if not hasBothTargets() then
+		_G.StyleDone = false
+		warn("[Done] เช็กซ้ำแล้ว style ยังไม่ครบ")
+		return
+	end
+	if not (verified and logged) then
+		warn("[Done] อ่าน style หรือส่ง log ไม่สำเร็จ จะลองใหม่")
+		return
+	end
+
+	-- 3) ส่ง DONE
+	local note = "✅ DONE ┇ Level : " .. lastLevel
+		.. " ┇ Slot1 : " .. slots[1]
+		.. " ┇ Slot2 : " .. slots[2]
+	local ok, sent, reason = pcall(function()
+		return getgenv().LFRejoin.SetDone(note)
+	end)
+	if ok and sent then
+		doneSent = true
+		print("[Done] แจ้ง DONE สำเร็จ:", note)
+	else
+		warn("[Done] แจ้ง DONE ไม่สำเร็จ:", ok and reason or sent)
+	end
 end
 
 -- ==================== เริ่มทำงาน ====================
@@ -207,12 +280,15 @@ if not hookOk then
 	warn("[Slot] ดักไม่สำเร็จ:", hookErr)
 end
 
+_G.StyleDone = false
 _G.SlotScanDone = false
 scanSlots()
 _G.SlotScanDone = true -- สคริปต์สุ่มรอค่านี้ก่อนเริ่มได้
 lastLevel = getLevel()
 local lastStyle = getStyle()
 sendLog()
+tryDone()
+lastStyle = getStyle()
 local lastSent = os.clock()
 
 -- สั่งอัปเดต jersey ทุก 3 วินาที เพื่อให้ชื่อหลังเสื้อตรงกับ style ล่าสุด
@@ -248,9 +324,14 @@ while true do
 		end
 
 		-- ส่งเมื่อมีการเปลี่ยนแปลง หรือครบ 30 วินาทีจากการส่งครั้งล่าสุด
-		if changed or os.clock() - lastSent >= 30 then
+		if not doneSent and (changed or os.clock() - lastSent >= 30) then
 			sendLog()
 			lastSent = os.clock()
+		end
+
+		if not doneSent and hasBothTargets() then
+			tryDone()
+			lastStyle = getStyle() -- กันนับการสลับช่องตอนเช็กเป็นการเปลี่ยน style
 		end
 	end)
 	if not ok then
