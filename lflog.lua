@@ -12,7 +12,8 @@ end
 
 -- ===== ตั้งค่า: ใส่ชื่อ style ที่ต้องการ (พิมพ์เล็ก/ใหญ่ได้) =====
 local TARGET_STYLES = {
-	"Ikasama", "Kijo", "Kisuki", "Sanju", "Akuto", "Encho", "Feiko", "Hidari", "Jinko", "Kazana", "Ronin", "Hakka", "Akari", "Mamori", "Koruto", "Yogan", "Timeskip Okazu", "Timeskip Kyamo", "Timeskip Hinto", "Taichou", "Roketto", "Riku", "Shiro", "Kumo", "Okuro", "Mikage"
+	"Ikasama", "Kijo", "Kisuki", "Sanju", "Akuto", "Encho", "Feiko", "Hidari", "Jinko", "Kazana", "Ronin", "Hakka", "Akari", "Mamori",
+	"Koruto", "Yogan", "Timeskip Okazu", "Timeskip Kyamo", "Timeskip Hinto", "Taichou", "Roketto", "Riku", "Shiro", "Kumo", "Okuro", "Mikage"
 }
 
 -- ===== ฟังก์ชันร่วม =====
